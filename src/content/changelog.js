@@ -5,6 +5,7 @@ export const CHANGELOG = Object.freeze([
     items: Object.freeze([
       '누구나 웹 주소로 학습 활동을 열 수 있도록 공개 배포했습니다.',
       'main 브랜치가 바뀌면 최신 버전이 자동으로 배포되도록 연결했습니다.',
+      '배포 자동화를 Node.js 24 기반 최신 GitHub 액션으로 정리했습니다.',
     ]),
   }),
   Object.freeze({
