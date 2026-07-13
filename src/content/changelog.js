@@ -1,6 +1,14 @@
 export const CHANGELOG = Object.freeze([
   Object.freeze({
     date: '2026-07-13',
+    title: 'GitHub Pages 공개',
+    items: Object.freeze([
+      '누구나 웹 주소로 학습 활동을 열 수 있도록 공개 배포했습니다.',
+      'main 브랜치가 바뀌면 최신 버전이 자동으로 배포되도록 연결했습니다.',
+    ]),
+  }),
+  Object.freeze({
+    date: '2026-07-13',
     title: '접근성·문항 검증 강화',
     items: Object.freeze([
       '답을 고르기 전에는 화면 읽기 기능이 판단 결과를 미리 말하지 않도록 개선했습니다.',
