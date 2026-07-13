@@ -3,6 +3,16 @@ import { replaceSlot, valueOfSide } from '../domain/equation.js';
 const KOREAN_DIGITS = ['영', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
 const OPERATOR_WORDS = { '+': '더하기', '-': '빼기' };
 
+function hasFinalConsonant(text) {
+  const lastCharacter = text.at(-1);
+  const codePoint = lastCharacter?.charCodeAt(0) ?? 0;
+  return codePoint >= 0xac00 && codePoint <= 0xd7a3 && (codePoint - 0xac00) % 28 !== 0;
+}
+
+function withParticle(text, consonantParticle, vowelParticle) {
+  return `${text}${hasFinalConsonant(text) ? consonantParticle : vowelParticle}`;
+}
+
 function numberToKorean(value) {
   if (value === null) return '빈칸';
   if (value < 10) return KOREAN_DIGITS[value];
@@ -48,9 +58,11 @@ export function equationBoardMarkup(problem, selectedAnswer, showValues = false)
   const leftValue = valueOfSide(equation.left);
   const rightValue = valueOfSide(equation.right);
   const hasBothValues = leftValue !== null && rightValue !== null;
+  const spokenLeft = spokenSide(equation.left);
+  const spokenRight = spokenSide(equation.right);
   const relation = hasBothValues
-    ? `${spokenSide(equation.left)}는 ${spokenSide(equation.right)}와 ${leftValue === rightValue ? '같습니다' : '같지 않습니다'}.`
-    : `${spokenSide(equation.left)}는 ${spokenSide(equation.right)}와 같은지 확인합니다.`;
+    ? `${withParticle(spokenLeft, '은', '는')} ${withParticle(spokenRight, '과', '와')} ${leftValue === rightValue ? '같습니다' : '같지 않습니다'}.`
+    : `${withParticle(spokenLeft, '은', '는')} ${withParticle(spokenRight, '과', '와')} 같은지 확인합니다.`;
 
   return `
     <div class="equation-board">
@@ -102,15 +114,17 @@ export function renderQuantity(value) {
 function calculationStep(sideName, side) {
   const label = sideName === 'left' ? '왼쪽' : '오른쪽';
   if (side.operator === null || side.operator === undefined) {
-    return side.first === null
-      ? `${label}은 빈칸에 수를 넣은 뒤 확인해요.`
-      : `${label}은 ${side.first}을 그대로 확인해요.`;
+    if (side.first === null) return `${label}은 빈칸에 수를 넣은 뒤 확인해요.`;
+    const objectParticle = hasFinalConsonant(numberToKorean(side.first)) ? '을' : '를';
+    return `${label}은 ${side.first}${objectParticle} 그대로 확인해요.`;
   }
 
   const first = side.first === null ? '빈칸' : side.first;
   const second = side.second === null ? '빈칸' : side.second;
   const operator = side.operator === '+' ? '더하기' : '빼기';
-  return `${label}은 ${first} ${operator} ${second}를 먼저 계산해요.`;
+  const secondWord = side.second === null ? '빈칸' : numberToKorean(side.second);
+  const objectParticle = hasFinalConsonant(secondWord) ? '을' : '를';
+  return `${label}은 ${first} ${operator} ${second}${objectParticle} 먼저 계산해요.`;
 }
 
 function quantitySideMarkup(sideName, side) {

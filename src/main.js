@@ -40,7 +40,11 @@ function render(focusSelector = null) {
   const focusTarget = app.querySelector(focusSelector);
   if (focusTarget instanceof HTMLElement) {
     focusTarget.focus({ preventScroll: true });
-    focusTarget.scrollIntoView({ block: 'nearest' });
+    if (['#problem-title', '#summary-title', '#start-title'].includes(focusSelector)) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    } else {
+      focusTarget.scrollIntoView({ block: 'nearest' });
+    }
   }
 }
 

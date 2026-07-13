@@ -1,6 +1,15 @@
 export const CHANGELOG = Object.freeze([
   Object.freeze({
     date: '2026-07-13',
+    title: '모바일 사용성 개선',
+    items: Object.freeze([
+      '새 문제와 결과 화면에서 진행률부터 보이도록 화면 위치를 조정했습니다.',
+      '작은 화면에서 업데이트 버튼이 답 선택을 가리지 않도록 크기를 줄였습니다.',
+      '화면 읽기용 등식 문장의 한국어 조사를 자연스럽게 다듬었습니다.',
+    ]),
+  }),
+  Object.freeze({
+    date: '2026-07-13',
     title: '최초 개발',
     items: Object.freeze([
       '같을까요, 빈칸 채우기, 틀린 식 고치기 활동을 추가했습니다.',

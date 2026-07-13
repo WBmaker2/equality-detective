@@ -13,8 +13,14 @@ export function appShellMarkup(screenMarkup, dialogMarkup = '') {
       <footer class="site-footer">
         <p>기록을 저장하지 않는 학습 도구입니다.</p>
       </footer>
-      <button class="update-trigger" type="button" data-action="open-updates">
-        업데이트 내역
+      <button
+        class="update-trigger"
+        type="button"
+        data-action="open-updates"
+        aria-label="업데이트 내역"
+      >
+        <span class="update-trigger__full">업데이트 내역</span>
+        <span class="update-trigger__short" aria-hidden="true">내역</span>
       </button>
       <div id="dialog-root">${dialogMarkup}</div>
     </div>
