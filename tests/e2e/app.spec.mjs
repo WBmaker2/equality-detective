@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
 
-const APP_ORIGIN = 'http://127.0.0.1:4174';
 const CORRECT_CHOICE_INDEX = Object.freeze({
   'support-judge-1': 0,
   'support-fill-1': 1,
@@ -15,7 +14,7 @@ const CORRECT_CHOICE_INDEX = Object.freeze({
 
 let runtimeFailures = [];
 
-function watchRuntimeFailures(page) {
+function watchRuntimeFailures(page, appOrigin) {
   page.on('pageerror', (error) => runtimeFailures.push(`pageerror: ${error.message}`));
   page.on('console', (message) => {
     if (message.type() === 'error') runtimeFailures.push(`console: ${message.text()}`);
@@ -30,7 +29,7 @@ function watchRuntimeFailures(page) {
   });
   page.on('request', (request) => {
     const url = new URL(request.url());
-    if (url.protocol.startsWith('http') && url.origin !== APP_ORIGIN) {
+    if (url.protocol.startsWith('http') && url.origin !== appOrigin) {
       runtimeFailures.push(`external request: ${request.url()}`);
     }
   });
@@ -75,13 +74,106 @@ async function completeCurrentSession(page, wrongProblemIds = new Set()) {
   await expect(page.locator('#summary-title')).toBeFocused();
 }
 
-async function expectNoHorizontalOverflow(page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+async function expectNoClippedContent(page) {
+  const result = await page.evaluate(() => {
+    const viewportWidth = document.documentElement.clientWidth;
+    const documentWidth = Math.max(
+      document.documentElement.scrollWidth,
+      document.body.scrollWidth,
+    );
+    const selectors = [
+      '.site-header',
+      '.main-content',
+      '.site-footer',
+      '.screen',
+      '.equation-board',
+      '.choice-grid',
+      '.feedback',
+      '.update-trigger',
+      '#update-history-dialog[open]',
+    ];
+    const violations = [];
+
+    for (const selector of selectors) {
+      for (const element of document.querySelectorAll(selector)) {
+        const style = getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        if (style.display === 'none' || style.visibility === 'hidden' || rect.width === 0) continue;
+        if (rect.left < -1 || rect.right > viewportWidth + 1) {
+          violations.push({ selector, left: rect.left, right: rect.right, viewportWidth });
+        }
+      }
+    }
+
+    return { documentWidth, viewportWidth, violations };
+  });
+
+  expect(result.documentWidth, JSON.stringify(result)).toBeLessThanOrEqual(result.viewportWidth + 1);
+  expect(result.violations).toEqual([]);
 }
 
-test.beforeEach(async ({ page }) => {
+async function expectReadableHelperText(page) {
+  const tooSmall = await page.evaluate(() => {
+    const selectors = [
+      '.case-label',
+      '.level-label',
+      '.tutorial-example__number',
+      '.evidence-card__label',
+      '.evidence-card__value',
+      '.activity-preview li span',
+      '.progress-block__labels',
+      '.hint-label',
+      '.hint-reminder',
+      '.quantity-side > strong',
+      '.quantity-number',
+      '.dialog-eyebrow',
+      '.dialog-close',
+      '.update-entry time',
+      '.update-trigger',
+      '.site-footer',
+    ];
+
+    return selectors.flatMap((selector) => [...document.querySelectorAll(selector)]
+      .filter((element) => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0;
+      })
+      .map((element) => ({
+        selector,
+        text: element.textContent.trim(),
+        size: Number.parseFloat(getComputedStyle(element).fontSize),
+      })))
+      .filter(({ size }) => size < 15);
+  });
+
+  expect(tooSmall).toEqual([]);
+}
+
+async function expectUpdateTriggerNotToOverlapFocus(page) {
+  const geometry = await page.evaluate(() => {
+    const focused = document.activeElement?.getBoundingClientRect();
+    const trigger = document.querySelector('.update-trigger')?.getBoundingClientRect();
+    if (!focused || !trigger) return null;
+
+    const horizontallyAligned = focused.left < trigger.right && focused.right > trigger.left;
+    const overlap = horizontallyAligned
+      && focused.top < trigger.bottom
+      && focused.bottom > trigger.top;
+
+    return {
+      overlap,
+      clearance: horizontallyAligned ? trigger.top - focused.bottom : null,
+    };
+  });
+
+  expect(geometry?.overlap).toBe(false);
+  if (geometry?.clearance !== null) expect(geometry.clearance).toBeGreaterThanOrEqual(8);
+}
+
+test.beforeEach(async ({ page, baseURL }) => {
   runtimeFailures = [];
-  watchRuntimeFailures(page);
+  watchRuntimeFailures(page, new URL(baseURL).origin);
   await page.addInitScript(() => {
     Math.random = () => 0;
   });
@@ -146,10 +238,18 @@ test('9문항 결과를 보고 오답만 다시 풀어 해결한다', async ({ p
 
   await expect(page.locator('.total-result')).toContainText('8');
   await expect(page.locator('.total-result')).toContainText('/ 9');
-  await expect(page.locator('.kind-results')).toContainText('2 / 3');
+  await expect(page.locator('.kind-results li').filter({ hasText: '같을까요?' })).toContainText('2 / 3');
+  await expect(page.locator('.kind-results li').filter({ hasText: '빈칸을 채워요' })).toContainText('3 / 3');
+  await expect(page.locator('.kind-results li').filter({ hasText: '틀린 식을 고쳐요' })).toContainText('3 / 3');
   await page.getByRole('button', { name: '틀린 문제 다시 풀기' }).click();
   await expect(page.locator('.progress-block__labels')).toContainText('다시 풀기 1 / 1');
 
+  await completeCurrentSession(page, new Set(['support-judge-1']));
+  await expect(page.locator('.total-result')).toContainText('0 / 1');
+  await expect(page.getByRole('button', { name: '틀린 문제 다시 풀기' })).toBeVisible();
+
+  await page.getByRole('button', { name: '틀린 문제 다시 풀기' }).click();
+  await expect(page.locator('.progress-block__labels')).toContainText('다시 풀기 1 / 1');
   await completeCurrentSession(page);
   await expect(page.locator('.total-result')).toContainText('1 / 1');
   await expect(page.getByText('모두 해결했어요!', { exact: false })).toBeVisible();
@@ -177,6 +277,7 @@ test('거짓 판단 답을 불리언으로 제출해 정확히 채점한다', as
 });
 
 test('업데이트 내역을 Escape로 닫으면 트리거로 포커스가 돌아간다', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
   await openApp(page);
   const trigger = page.getByRole('button', { name: '업데이트 내역' });
   await trigger.click();
@@ -184,6 +285,13 @@ test('업데이트 내역을 Escape로 닫으면 트리거로 포커스가 돌�
   await expect(page.locator('#update-history-dialog')).toBeVisible();
   await expect(page.getByRole('button', { name: '닫기' })).toBeFocused();
   await expect(page.locator('body')).toHaveClass(/dialog-open/);
+  const listMetrics = await page.locator('.update-list').evaluate((element) => ({
+    clientHeight: element.clientHeight,
+    scrollHeight: element.scrollHeight,
+    overflowY: getComputedStyle(element).overflowY,
+  }));
+  expect(listMetrics.scrollHeight).toBeGreaterThan(listMetrics.clientHeight);
+  expect(listMetrics.overflowY).toBe('auto');
   await page.keyboard.press('Escape');
 
   await expect(page.locator('#update-history-dialog')).not.toBeVisible();
@@ -191,33 +299,65 @@ test('업데이트 내역을 Escape로 닫으면 트리거로 포커스가 돌�
   await expect(page.locator('body')).not.toHaveClass(/dialog-open/);
 });
 
-test('320px와 375px의 모든 주요 상태에서 가로 넘침이 없다', async ({ page }) => {
+test('320px와 375px의 모든 주요 상태에서 잘림이 없고 보조 글자가 15px 이상이다', async ({ page }) => {
   for (const width of [320, 375]) {
     await page.setViewportSize({ width, height: 812 });
     await openApp(page);
-    await expectNoHorizontalOverflow(page);
+    await expectNoClippedContent(page);
+    await expectReadableHelperText(page);
 
     await page.getByRole('button', { name: '업데이트 내역' }).click();
-    await expectNoHorizontalOverflow(page);
+    await expectNoClippedContent(page);
+    await expectReadableHelperText(page);
     await page.keyboard.press('Escape');
     await startInvestigation(page);
     await expect(page.locator('#calculation-hint')).toBeVisible();
-    await expectNoHorizontalOverflow(page);
+    await expectNoClippedContent(page);
+    await expectReadableHelperText(page);
 
     await answerCurrentProblem(page);
-    await expectNoHorizontalOverflow(page);
+    await expectNoClippedContent(page);
+    await expectReadableHelperText(page);
     await page.getByRole('button', { name: '다음 사건' }).click();
 
     for (let index = 1; index < 9; index += 1) {
       const problemId = await currentProblemId(page);
       if (problemId === 'core-judge-2') {
         await page.getByRole('button', { name: '계산 힌트 보기' }).click();
-        await expectNoHorizontalOverflow(page);
+        await expectNoClippedContent(page);
+        await expectReadableHelperText(page);
       }
       await answerCurrentProblem(page);
       await page.getByRole('button', { name: index === 8 ? '결과 보기' : '다음 사건' }).click();
     }
-    await expectNoHorizontalOverflow(page);
+    await expectNoClippedContent(page);
+    await expectReadableHelperText(page);
+  }
+});
+
+test('1280px 화면의 200% 확대에 해당하는 640px CSS 뷰포트에서도 다시 흐른다', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 720 });
+  await openApp(page);
+  await expectNoClippedContent(page);
+  await expectReadableHelperText(page);
+
+  await startInvestigation(page);
+  await expectNoClippedContent(page);
+  await answerCurrentProblem(page);
+  await expectNoClippedContent(page);
+});
+
+test('작은 화면에서 키보드 포커스를 고정 업데이트 버튼이 가리지 않는다', async ({ page }) => {
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 480 });
+    await openApp(page);
+    await startInvestigation(page);
+
+    await page.locator('input[data-choice-index="0"]').focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: '답 확인' })).toBeFocused();
+    await expectUpdateTriggerNotToOverlapFocus(page);
   }
 });
 

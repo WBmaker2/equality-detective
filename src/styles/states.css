@@ -39,7 +39,7 @@
 .hint-label,
 .hint-reminder {
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: var(--text-small);
   font-weight: 750;
 }
 
@@ -76,7 +76,7 @@
 .quantity-side > strong {
   display: block;
   margin-block-end: var(--space-2);
-  font-size: 0.86rem;
+  font-size: var(--text-small);
 }
 
 .quantity-side__groups {
@@ -93,7 +93,7 @@
 }
 
 .quantity-number {
-  font-size: 0.8rem;
+  font-size: var(--text-small);
   font-weight: 850;
 }
 
@@ -264,7 +264,7 @@
   box-shadow: 0 4px 16px rgb(23 50 77 / 14%);
   cursor: pointer;
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--text-small);
   font-weight: 750;
 }
 
@@ -315,7 +315,7 @@ body.dialog-open {
 .dialog-eyebrow {
   margin-block-end: 0.15rem;
   color: var(--accent-strong);
-  font-size: 0.8rem;
+  font-size: var(--text-small);
   font-weight: 850;
 }
 
@@ -327,7 +327,7 @@ body.dialog-open {
   border-radius: 999px;
   background: var(--surface);
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--text-small);
   font-weight: 800;
 }
 
@@ -347,7 +347,7 @@ body.dialog-open {
 
 .update-entry time {
   color: var(--muted);
-  font-size: 0.84rem;
+  font-size: var(--text-small);
   font-weight: 750;
 }
 

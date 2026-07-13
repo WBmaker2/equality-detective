@@ -20,7 +20,7 @@ export function appShellMarkup(screenMarkup, dialogMarkup = '') {
         aria-label="업데이트 내역"
       >
         <span class="update-trigger__full">업데이트 내역</span>
-        <span class="update-trigger__short" aria-hidden="true">내역</span>
+        <span class="update-trigger__short" aria-hidden="true">업데이트</span>
       </button>
       <div id="dialog-root">${dialogMarkup}</div>
     </div>

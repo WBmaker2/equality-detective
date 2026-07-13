@@ -102,6 +102,25 @@ test('전체·유형별 점수를 계산하고 오답만 원래 순서로 재도
   assert.deepEqual(retry.attempts, []);
 });
 
+test('재도전에서 다시 틀린 문제는 맞힐 때까지 다시 도전할 수 있다', () => {
+  const [problem] = problems;
+  const firstSummary = finishSession([problem], ({ answer }) => !answer);
+  const firstRetry = createRetrySession(firstSummary);
+
+  let repeatedWrong = submitAnswer(firstRetry, !problem.answer);
+  repeatedWrong = advanceSession(repeatedWrong);
+  const secondRetry = createRetrySession(repeatedWrong);
+
+  assert.equal(repeatedWrong.phase, 'summary');
+  assert.equal(summarizeSession(repeatedWrong).incorrect, 1);
+  assert.equal(secondRetry.mode, 'retry');
+  assert.deepEqual(secondRetry.problems.map(({ id }) => id), [problem.id]);
+
+  const solved = advanceSession(submitAnswer(secondRetry, problem.answer));
+  assert.equal(summarizeSession(solved).correct, 1);
+  assert.equal(createRetrySession(solved), solved);
+});
+
 test('답이 없거나 허용되지 않은 상태 전이에서는 같은 객체를 반환한다', () => {
   const session = createSession(problems);
   const submitted = submitAnswer(session, null);

@@ -26,6 +26,29 @@ test('빈칸이 남아 있으면 계산하지 않는다', () => {
   assert.equal(formatSide({ first: 3, operator: '+', second: null }), '3 + ?');
 });
 
+test('수식 피연산자는 정수 또는 빈칸만 허용한다', () => {
+  assert.throws(
+    () => valueOfSide({ operator: null, second: null }),
+    /첫 번째 수는 정수 또는 빈칸/,
+  );
+  assert.throws(
+    () => valueOfSide({ first: '8', operator: '+', second: 4 }),
+    /첫 번째 수는 정수 또는 빈칸/,
+  );
+  assert.throws(
+    () => valueOfSide({ first: 8, operator: '+', second: 1.5 }),
+    /두 번째 수는 정수 또는 빈칸/,
+  );
+  assert.throws(
+    () => valueOfSide({ first: 8, operator: null }),
+    /두 번째 수는 정수 또는 빈칸/,
+  );
+  assert.throws(
+    () => valueOfSide({ first: 8, operator: '*', second: 4 }),
+    /지원하지 않는 연산자/,
+  );
+});
+
 test('지정한 자리만 바꾼 새 등식의 균형을 확인한다', () => {
   const original = {
     left: { first: 3, operator: '+', second: null },

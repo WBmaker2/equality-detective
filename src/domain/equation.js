@@ -9,6 +9,19 @@ function assertSide(side) {
   if (!side || typeof side !== 'object') {
     throw new TypeError('식의 한쪽은 객체여야 합니다.');
   }
+
+  if (side.first !== null && !Number.isInteger(side.first)) {
+    throw new TypeError('첫 번째 수는 정수 또는 빈칸이어야 합니다.');
+  }
+
+  if (side.operator !== null && side.operator !== undefined
+    && side.operator !== '+' && side.operator !== '-') {
+    throw new TypeError(`지원하지 않는 연산자입니다: ${side.operator}`);
+  }
+
+  if (side.second !== null && !Number.isInteger(side.second)) {
+    throw new TypeError('두 번째 수는 정수 또는 빈칸이어야 합니다.');
+  }
 }
 
 function displayValue(value) {
@@ -22,10 +35,9 @@ export function valueOfSide(side) {
   if (side.operator === null || side.operator === undefined) return side.first;
   if (side.second === null) return null;
 
-  if (side.operator === '+') return side.first + side.second;
-  if (side.operator === '-') return side.first - side.second;
-
-  throw new TypeError(`지원하지 않는 연산자입니다: ${side.operator}`);
+  return side.operator === '+'
+    ? side.first + side.second
+    : side.first - side.second;
 }
 
 export function isBalanced(equation) {
@@ -58,10 +70,6 @@ export function formatSide(side) {
 
   if (side.operator === null || side.operator === undefined) {
     return displayValue(side.first);
-  }
-
-  if (side.operator !== '+' && side.operator !== '-') {
-    throw new TypeError(`지원하지 않는 연산자입니다: ${side.operator}`);
   }
 
   return `${displayValue(side.first)} ${side.operator} ${displayValue(side.second)}`;

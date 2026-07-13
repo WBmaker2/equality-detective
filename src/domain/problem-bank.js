@@ -151,6 +151,26 @@ function valuesAreInRange(problemItem) {
   });
 }
 
+function valueAtSlot(problemItem) {
+  if (!EDITABLE_SLOTS.has(problemItem.slot)) return undefined;
+  const [sideName, fieldName] = problemItem.slot.split('.');
+  return problemItem[sideName]?.[fieldName];
+}
+
+function choicesMatchKind(problemItem) {
+  if (!Array.isArray(problemItem.choices)) return false;
+
+  if (problemItem.kind === 'judge') {
+    return problemItem.choices.length === 2
+      && problemItem.choices.filter((choice) => choice === true).length === 1
+      && problemItem.choices.filter((choice) => choice === false).length === 1;
+  }
+
+  return problemItem.choices.length === 3
+    && new Set(problemItem.choices).size === 3
+    && problemItem.choices.every((choice) => Number.isInteger(choice));
+}
+
 export function validateProblemBank(bank) {
   const errors = [];
   if (!Array.isArray(bank)) return ['문제 은행은 배열이어야 합니다.'];
@@ -165,14 +185,24 @@ export function validateProblemBank(bank) {
       continue;
     }
 
-    if (ids.has(problemItem.id)) errors.push(`중복 ID: ${problemItem.id}`);
-    ids.add(problemItem.id);
+    if (typeof problemItem.id !== 'string' || problemItem.id.trim() === '') {
+      errors.push('문제 ID는 비어 있지 않은 문자열이어야 합니다.');
+    } else {
+      if (ids.has(problemItem.id)) errors.push(`중복 ID: ${problemItem.id}`);
+      ids.add(problemItem.id);
+    }
+
+    if (typeof problemItem.prompt !== 'string' || problemItem.prompt.trim() === '') {
+      errors.push(`문제 안내 문구 오류: ${problemItem.id}`);
+    }
 
     if (!LEVELS.includes(problemItem.level)) errors.push(`허용되지 않은 단계: ${problemItem.id}`);
     if (!KINDS.includes(problemItem.kind)) errors.push(`허용되지 않은 유형: ${problemItem.id}`);
 
     const key = `${problemItem.level}:${problemItem.kind}`;
     counts.set(key, (counts.get(key) ?? 0) + 1);
+
+    if (!choicesMatchKind(problemItem)) errors.push(`선택지 형식 오류: ${problemItem.id}`);
 
     const answerCount = Array.isArray(problemItem.choices)
       ? problemItem.choices.filter((choice) => choice === problemItem.answer).length
@@ -181,6 +211,7 @@ export function validateProblemBank(bank) {
 
     try {
       if (problemItem.kind === 'judge') {
+        if (problemItem.slot !== null) errors.push(`판단 문제 자리 오류: ${problemItem.id}`);
         if (typeof problemItem.answer !== 'boolean') {
           errors.push(`판단 정답 형식 오류: ${problemItem.id}`);
         } else if (isBalanced(problemItem) !== problemItem.answer) {
@@ -188,10 +219,20 @@ export function validateProblemBank(bank) {
         }
         judgesByLevel.get(problemItem.level)?.push(problemItem.answer);
       } else if (problemItem.kind === 'fill' || problemItem.kind === 'repair') {
-        if (typeof problemItem.answer !== 'number' || !EDITABLE_SLOTS.has(problemItem.slot)) {
+        if (!Number.isInteger(problemItem.answer) || !EDITABLE_SLOTS.has(problemItem.slot)) {
           errors.push(`선택형 문제 형식 오류: ${problemItem.id}`);
-        } else if (!isBalanced(replaceSlot(problemItem, problemItem.slot, problemItem.answer))) {
-          errors.push(`완성해도 성립하지 않는 문제: ${problemItem.id}`);
+        } else {
+          const currentValue = valueAtSlot(problemItem);
+          if (problemItem.kind === 'fill' && currentValue !== null) {
+            errors.push(`빈칸 문제 대상 자리 오류: ${problemItem.id}`);
+          }
+          if (problemItem.kind === 'repair'
+            && (!Number.isInteger(currentValue) || currentValue === problemItem.answer)) {
+            errors.push(`고치기 문제 대상 자리 오류: ${problemItem.id}`);
+          }
+          if (!isBalanced(replaceSlot(problemItem, problemItem.slot, problemItem.answer))) {
+            errors.push(`완성해도 성립하지 않는 문제: ${problemItem.id}`);
+          }
         }
       }
 

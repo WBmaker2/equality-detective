@@ -60,9 +60,9 @@ export function equationBoardMarkup(problem, selectedAnswer, showValues = false)
   const hasBothValues = leftValue !== null && rightValue !== null;
   const spokenLeft = spokenSide(equation.left);
   const spokenRight = spokenSide(equation.right);
-  const relation = hasBothValues
+  const relation = showValues && hasBothValues
     ? `${withParticle(spokenLeft, '은', '는')} ${withParticle(spokenRight, '과', '와')} ${leftValue === rightValue ? '같습니다' : '같지 않습니다'}.`
-    : `${withParticle(spokenLeft, '은', '는')} ${withParticle(spokenRight, '과', '와')} 같은지 확인합니다.`;
+    : `왼쪽 식은 ${spokenLeft}입니다. 등호 오른쪽 식은 ${spokenRight}입니다.`;
 
   return `
     <div class="equation-board">

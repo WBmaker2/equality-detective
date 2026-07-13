@@ -6,6 +6,7 @@
 
 html {
   min-inline-size: 0;
+  scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom));
   background: var(--paper);
 }
 
@@ -13,7 +14,6 @@ body {
   min-inline-size: 0;
   min-block-size: 100vh;
   margin: 0;
-  overflow-x: hidden;
   background:
     linear-gradient(rgb(216 79 42 / 4%) 1px, transparent 1px) 0 0 / 100% 32px,
     var(--paper);
@@ -69,7 +69,7 @@ a {
   padding-block: var(--space-3) 6.5rem;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--text-small);
 }
 
 .site-footer p {
