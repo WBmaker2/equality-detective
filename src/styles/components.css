@@ -365,68 +365,6 @@ progress::-moz-progress-bar {
   opacity: 0.78;
 }
 
-.feedback {
-  padding: var(--space-4);
-  border: 2px solid;
-  border-radius: var(--radius);
-}
-
-.feedback p {
-  margin-block-end: 0;
-}
-
-.feedback--correct {
-  border-color: var(--success);
-  background: var(--success-soft);
-}
-
-.feedback--incorrect {
-  border-color: var(--error);
-  background: var(--error-soft);
-}
-
-.feedback__result {
-  color: var(--success);
-  font-size: 1.35rem;
-  font-weight: 900;
-}
-
-.feedback--incorrect .feedback__result {
-  color: var(--error);
-}
-
-.feedback__result span {
-  display: inline-grid;
-  inline-size: 1.7em;
-  block-size: 1.7em;
-  place-items: center;
-  margin-inline-end: 0.3rem;
-  border: 2px solid currentColor;
-  border-radius: 50%;
-  line-height: 1;
-}
-
-.feedback__correction {
-  font-weight: 800;
-}
-
-.update-trigger {
-  position: fixed;
-  z-index: 20;
-  inset-inline-end: max(12px, env(safe-area-inset-right));
-  inset-block-end: max(12px, env(safe-area-inset-bottom));
-  min-block-size: 44px;
-  padding: 0.55rem 0.9rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: 0 4px 16px rgb(23 50 77 / 14%);
-  cursor: pointer;
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 750;
-}
-
 @media (max-width: 420px) {
   h1 {
     font-size: clamp(2rem, 12vw, 3rem);

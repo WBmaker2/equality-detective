@@ -1,6 +1,8 @@
+import { CHANGELOG } from './content/changelog.js';
 import { PROBLEM_BANK, selectSessionProblems } from './domain/problem-bank.js';
 import {
   advanceSession,
+  createRetrySession,
   createSession,
   selectAnswer,
   submitAnswer,
@@ -8,6 +10,12 @@ import {
 import { appShellMarkup } from './ui/app-shell.js';
 import { gameScreenMarkup } from './ui/game-screen.js';
 import { startScreenMarkup } from './ui/start-screen.js';
+import { summaryScreenMarkup } from './ui/summary-screen.js';
+import {
+  closeUpdateHistory,
+  openUpdateHistory,
+  updateHistoryDialogMarkup,
+} from './ui/update-history-dialog.js';
 
 const app = document.querySelector('#app');
 
@@ -18,19 +26,15 @@ let lastFocusedElement = null;
 
 function currentScreenMarkup() {
   if (view === 'start') return startScreenMarkup();
-  if (session.phase === 'summary') {
-    return `
-      <section class="screen summary-screen" aria-labelledby="summary-title">
-        <h1 id="summary-title" tabindex="-1">수사를 마쳤어요</h1>
-        <p>결과를 정리했어요.</p>
-      </section>
-    `;
-  }
+  if (session.phase === 'summary') return summaryScreenMarkup(session);
   return gameScreenMarkup(session, { hintVisible });
 }
 
 function render(focusSelector = null) {
-  app.innerHTML = appShellMarkup(currentScreenMarkup());
+  app.innerHTML = appShellMarkup(
+    currentScreenMarkup(),
+    updateHistoryDialogMarkup(CHANGELOG),
+  );
   if (!focusSelector) return;
 
   const focusTarget = app.querySelector(focusSelector);
@@ -52,7 +56,9 @@ app.addEventListener('change', (event) => {
   if (!input || !session || session.phase !== 'answering') return;
 
   const choiceIndex = Number(input.dataset.choiceIndex);
+  if (!Number.isInteger(choiceIndex)) return;
   const answer = session.problems[session.index].choices[choiceIndex];
+  if (answer === undefined) return;
   session = selectAnswer(session, answer);
   render(`#choice-${choiceIndex}`);
 });
@@ -62,7 +68,9 @@ app.addEventListener('submit', (event) => {
   if (!form) return;
 
   event.preventDefault();
-  session = submitAnswer(session);
+  const submittedSession = submitAnswer(session);
+  if (submittedSession === session) return;
+  session = submittedSession;
   render('#answer-feedback');
 });
 
@@ -77,14 +85,56 @@ app.addEventListener('click', (event) => {
   }
 
   if (action === 'next' && session) {
-    session = advanceSession(session);
+    const nextSession = advanceSession(session);
+    if (nextSession === session) return;
+    session = nextSession;
     hintVisible = false;
     render(session.phase === 'summary' ? '#summary-title' : '#problem-title');
     return;
   }
 
+  if (action === 'show-hint' && session?.phase === 'answering') {
+    hintVisible = true;
+    render('#calculation-hint');
+    return;
+  }
+
+  if (action === 'hide-hint' && session?.phase === 'answering') {
+    hintVisible = false;
+    render('#hint-toggle');
+    return;
+  }
+
+  if (action === 'retry-wrong' && session?.phase === 'summary') {
+    const retrySession = createRetrySession(session);
+    if (retrySession === session) return;
+    session = retrySession;
+    hintVisible = false;
+    render('#problem-title');
+    return;
+  }
+
+  if (action === 'restart') {
+    startSession();
+    return;
+  }
+
+  if (action === 'go-home') {
+    view = 'start';
+    session = null;
+    hintVisible = false;
+    render('#start-title');
+    return;
+  }
+
   if (action === 'open-updates') {
     lastFocusedElement = actionTarget;
+    openUpdateHistory(app.querySelector('#update-history-dialog'), actionTarget);
+    return;
+  }
+
+  if (action === 'close-updates') {
+    closeUpdateHistory(app.querySelector('#update-history-dialog'));
   }
 });
 

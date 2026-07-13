@@ -1,5 +1,10 @@
 import { isBalanced, valueOfSide } from '../domain/equation.js';
-import { completedEquation, equationBoardMarkup } from './equation-board.js';
+import {
+  completedEquation,
+  equationBoardMarkup,
+  hintMarkup,
+} from './equation-board.js';
+import { KIND_LABELS } from './summary-screen.js';
 
 export const LEVEL_LABELS = {
   support: '도움',
@@ -7,16 +12,31 @@ export const LEVEL_LABELS = {
   challenge: '도전',
 };
 
-export const KIND_LABELS = {
-  judge: '같을까요?',
-  fill: '빈칸을 채워요',
-  repair: '틀린 식을 고쳐요',
-};
-
 function choiceLabel(choice) {
   if (choice === true) return '같아요';
   if (choice === false) return '같지 않아요';
   return String(choice);
+}
+
+function hintSectionMarkup(problem, hintVisible, isFeedback) {
+  if (problem.level === 'support') return hintMarkup(problem);
+  if (isFeedback) return '';
+
+  return `
+    <div class="hint-control">
+      <button
+        id="hint-toggle"
+        class="button button--hint"
+        type="button"
+        data-action="${hintVisible ? 'hide-hint' : 'show-hint'}"
+        aria-expanded="${hintVisible}"
+        aria-controls="calculation-hint"
+      >
+        ${hintVisible ? '계산 힌트 닫기' : '계산 힌트 보기'}
+      </button>
+      ${hintVisible ? hintMarkup(problem) : ''}
+    </div>
+  `;
 }
 
 function answerChoicesMarkup(session, problem) {
@@ -104,6 +124,8 @@ export function gameScreenMarkup(session, { hintVisible = false } = {}) {
 
       ${equationBoardMarkup(problem, session.selectedAnswer, isFeedback)}
 
+      ${hintSectionMarkup(problem, hintVisible, isFeedback)}
+
       <form class="answer-form" data-action="submit-answer">
         <fieldset ${isFeedback ? 'disabled' : ''}>
           <legend>${problem.prompt}</legend>
@@ -121,8 +143,6 @@ export function gameScreenMarkup(session, { hintVisible = false } = {}) {
           </button>
         ` : ''}
       </form>
-
-      ${hintVisible ? '<div id="calculation-hint"></div>' : ''}
       ${isFeedback ? feedbackMarkup(session, problem) : ''}
     </section>
   `;

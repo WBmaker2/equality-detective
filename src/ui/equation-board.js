@@ -73,3 +73,91 @@ export function equationBoardMarkup(problem, selectedAnswer, showValues = false)
     </div>
   `;
 }
+
+export function renderQuantity(value) {
+  if (!Number.isInteger(value) || value < 0 || value > 99) {
+    throw new TypeError('수 모형은 0부터 99까지의 정수만 표시할 수 있습니다.');
+  }
+
+  const tens = Math.floor(value / 10);
+  const ones = value % 10;
+  const tensMarkup = Array.from(
+    { length: tens },
+    () => '<span class="quantity-ten"></span>',
+  ).join('');
+  const onesMarkup = Array.from(
+    { length: ones },
+    () => '<span class="quantity-one"></span>',
+  ).join('');
+
+  return `
+    <span class="quantity-model" aria-hidden="true">
+      ${tensMarkup}
+      ${onesMarkup}
+      ${value === 0 ? '<span class="quantity-zero">0</span>' : ''}
+    </span>
+  `;
+}
+
+function calculationStep(sideName, side) {
+  const label = sideName === 'left' ? '왼쪽' : '오른쪽';
+  if (side.operator === null || side.operator === undefined) {
+    return side.first === null
+      ? `${label}은 빈칸에 수를 넣은 뒤 확인해요.`
+      : `${label}은 ${side.first}을 그대로 확인해요.`;
+  }
+
+  const first = side.first === null ? '빈칸' : side.first;
+  const second = side.second === null ? '빈칸' : side.second;
+  const operator = side.operator === '+' ? '더하기' : '빼기';
+  return `${label}은 ${first} ${operator} ${second}를 먼저 계산해요.`;
+}
+
+function quantitySideMarkup(sideName, side) {
+  const values = [side.first];
+  if (side.operator !== null && side.operator !== undefined) values.push(side.second);
+  const knownValues = values.filter((value) => value !== null);
+
+  return `
+    <div class="quantity-side">
+      <strong>${sideName === 'left' ? '왼쪽 수' : '오른쪽 수'}</strong>
+      <div class="quantity-side__groups">
+        ${knownValues.map((value) => `
+          <span class="quantity-group">
+            <span class="quantity-number">${value}</span>
+            ${renderQuantity(value)}
+          </span>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+export function hintMarkup(problem) {
+  const supportModels = problem.level === 'support'
+    ? `
+      <div class="quantity-comparison">
+        ${quantitySideMarkup('left', problem.left)}
+        ${quantitySideMarkup('right', problem.right)}
+      </div>
+    `
+    : '';
+
+  return `
+    <aside
+      id="calculation-hint"
+      class="calculation-hint"
+      aria-labelledby="calculation-hint-title"
+      tabindex="-1"
+    >
+      <p class="hint-label">계산 단서</p>
+      <h2 id="calculation-hint-title">양쪽을 따로 살펴봐요</h2>
+      <ul class="calculation-steps">
+        <li>${calculationStep('left', problem.left)}</li>
+        <li>${calculationStep('right', problem.right)}</li>
+      </ul>
+      ${supportModels}
+      <p class="hint-reminder">계산한 두 값을 마지막에 비교해 보세요.</p>
+    </aside>
+  `;
+}
