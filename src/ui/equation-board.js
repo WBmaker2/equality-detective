@@ -147,7 +147,24 @@ function quantitySideMarkup(sideName, side) {
   `;
 }
 
-export function hintMarkup(problem) {
+function comparisonHintMarkup(problem) {
+  const leftValue = valueOfSide(problem.left);
+  const rightValue = valueOfSide(problem.right);
+  const valueText = (value) => value === null ? '아직 계산 전' : value;
+
+  return `
+    <div id="comparison-hint" class="comparison-hint" tabindex="-1">
+      <p class="hint-label">값 비교 단서</p>
+      <div class="comparison-hint__values">
+        <p><span>왼쪽 계산값</span><strong>${valueText(leftValue)}</strong></p>
+        <p><span>오른쪽 계산값</span><strong>${valueText(rightValue)}</strong></p>
+      </div>
+      <p class="hint-reminder">두 계산값을 보고 답은 직접 골라 보세요.</p>
+    </div>
+  `;
+}
+
+export function hintMarkup(problem, { showComparison = false } = {}) {
   const supportModels = problem.level === 'support'
     ? `
       <div class="quantity-comparison">
@@ -156,6 +173,9 @@ export function hintMarkup(problem) {
       </div>
     `
     : '';
+  const reminder = problem.level === 'support'
+    ? '계산한 두 값을 비교한 뒤 아래에서 답을 골라 보세요. ↓'
+    : '계산한 두 값을 마지막에 비교해 보세요.';
 
   return `
     <aside
@@ -171,7 +191,8 @@ export function hintMarkup(problem) {
         <li>${calculationStep('right', problem.right)}</li>
       </ul>
       ${supportModels}
-      <p class="hint-reminder">계산한 두 값을 마지막에 비교해 보세요.</p>
+      <p class="hint-reminder">${reminder}</p>
+      ${showComparison ? comparisonHintMarkup(problem) : ''}
     </aside>
   `;
 }

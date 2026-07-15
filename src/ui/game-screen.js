@@ -18,9 +18,12 @@ function choiceLabel(choice) {
   return String(choice);
 }
 
-function hintSectionMarkup(problem, hintVisible, isFeedback) {
+function hintSectionMarkup(problem, hintStep, isFeedback) {
   if (problem.level === 'support') return hintMarkup(problem);
   if (isFeedback) return '';
+
+  const hintVisible = hintStep > 0;
+  const comparisonVisible = hintStep > 1;
 
   return `
     <div class="hint-control">
@@ -34,7 +37,19 @@ function hintSectionMarkup(problem, hintVisible, isFeedback) {
       >
         ${hintVisible ? '계산 힌트 닫기' : '계산 힌트 보기'}
       </button>
-      ${hintVisible ? hintMarkup(problem) : ''}
+      ${hintVisible ? `
+        ${hintMarkup(problem, { showComparison: comparisonVisible })}
+        <button
+          id="comparison-hint-toggle"
+          class="button button--hint"
+          type="button"
+          data-action="${comparisonVisible ? 'hide-comparison-hint' : 'show-comparison-hint'}"
+          aria-expanded="${comparisonVisible}"
+          aria-controls="comparison-hint"
+        >
+          ${comparisonVisible ? '값 비교 힌트 닫기' : '값 비교 힌트 보기'}
+        </button>
+      ` : ''}
     </div>
   `;
 }
@@ -62,7 +77,7 @@ function answerChoicesMarkup(session, problem) {
   }).join('');
 }
 
-function feedbackMarkup(session, problem) {
+function feedbackMarkup(session, problem, canReadAloud) {
   const attempt = session.attempts.at(-1);
   const equation = completedEquation(problem, attempt.answer);
   const leftValue = valueOfSide(equation.left);
@@ -92,6 +107,14 @@ function feedbackMarkup(session, problem) {
       </p>
       <p>${explanation}</p>
       ${correction ? `<p class="feedback__correction">${correction}</p>` : ''}
+      <button
+        class="read-aloud-button"
+        type="button"
+        data-action="read-feedback"
+        ${canReadAloud ? '' : 'disabled'}
+      >
+        해설 읽어 주기
+      </button>
     </section>
     <button class="button button--primary" type="button" data-action="next">
       ${isLast ? '결과 보기' : '다음 사건'}
@@ -99,7 +122,11 @@ function feedbackMarkup(session, problem) {
   `;
 }
 
-export function gameScreenMarkup(session, { hintVisible = false } = {}) {
+export function gameScreenMarkup(session, {
+  hintStep = 0,
+  classroomMode = false,
+  canReadAloud = true,
+} = {}) {
   const problem = session.problems[session.index];
   const problemNumber = session.index + 1;
   const total = session.problems.length;
@@ -110,7 +137,12 @@ export function gameScreenMarkup(session, { hintVisible = false } = {}) {
       <div class="progress-block">
         <div class="progress-block__labels">
           <span>${session.mode === 'retry' ? '다시 풀기' : '문제'} ${problemNumber} / ${total}</span>
-          <span>${LEVEL_LABELS[problem.level]} 단계</span>
+          <span class="progress-block__tools">
+            <span>${LEVEL_LABELS[problem.level]} 단계${classroomMode ? ' · 고정 순서' : ''}</span>
+            <button class="stop-investigation" type="button" data-action="request-stop">
+              수사 중단
+            </button>
+          </span>
         </div>
         <progress aria-label="학습 진행" value="${problemNumber}" max="${total}"></progress>
       </div>
@@ -119,12 +151,22 @@ export function gameScreenMarkup(session, { hintVisible = false } = {}) {
         <p class="level-label level-label--${problem.level}">
           ${LEVEL_LABELS[problem.level]} · ${KIND_LABELS[problem.kind]}
         </p>
-        <h1 id="problem-title" tabindex="-1">${KIND_LABELS[problem.kind]}</h1>
+        <div class="problem-heading__title-row">
+          <h1 id="problem-title" tabindex="-1">${KIND_LABELS[problem.kind]}</h1>
+          <button
+            class="read-aloud-button"
+            type="button"
+            data-action="read-problem"
+            ${canReadAloud ? '' : 'disabled'}
+          >
+            문제 읽어 주기
+          </button>
+        </div>
       </div>
 
       ${equationBoardMarkup(problem, session.selectedAnswer, isFeedback)}
 
-      ${hintSectionMarkup(problem, hintVisible, isFeedback)}
+      ${hintSectionMarkup(problem, hintStep, isFeedback)}
 
       <form class="answer-form" data-action="submit-answer">
         <fieldset ${isFeedback ? 'disabled' : ''}>
@@ -143,7 +185,10 @@ export function gameScreenMarkup(session, { hintVisible = false } = {}) {
           </button>
         ` : ''}
       </form>
-      ${isFeedback ? feedbackMarkup(session, problem) : ''}
+      ${isFeedback ? feedbackMarkup(session, problem, canReadAloud) : ''}
+      <p id="speech-status" class="sr-only" aria-live="polite">
+        ${canReadAloud ? '읽어 주기 준비됨' : '이 브라우저는 읽어 주기를 지원하지 않습니다.'}
+      </p>
     </section>
   `;
 }

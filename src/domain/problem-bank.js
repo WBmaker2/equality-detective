@@ -1,7 +1,9 @@
 import { isBalanced, replaceSlot, valueOfSide } from './equation.js';
+import { KINDS, LEVELS } from './problem-schema.js';
+import { CHALLENGE_PROBLEMS } from './problems/challenge.js';
+import { CORE_PROBLEMS } from './problems/core.js';
+import { SUPPORT_PROBLEMS } from './problems/support.js';
 
-const LEVELS = Object.freeze(['support', 'core', 'challenge']);
-const KINDS = Object.freeze(['judge', 'fill', 'repair']);
 const EDITABLE_SLOTS = new Set([
   'left.first',
   'left.second',
@@ -9,115 +11,10 @@ const EDITABLE_SLOTS = new Set([
   'right.second',
 ]);
 
-const PROMPTS = Object.freeze({
-  judge: '양쪽을 각각 계산해 같은 식인지 판단하세요.',
-  fill: '양쪽 값이 같도록 빈칸에 들어갈 수를 고르세요.',
-  repair: '양쪽 값이 같도록 강조된 수를 고쳐 보세요.',
-});
-
-function side(first, operator = null, second = null) {
-  return Object.freeze({ first, operator, second });
-}
-
-function problem({ id, level, kind, left, right, slot = null, choices, answer }) {
-  return Object.freeze({
-    id,
-    level,
-    kind,
-    prompt: PROMPTS[kind],
-    left,
-    right,
-    slot,
-    choices: Object.freeze([...choices]),
-    answer,
-  });
-}
-
 export const PROBLEM_BANK = Object.freeze([
-  problem({
-    id: 'support-judge-1', level: 'support', kind: 'judge',
-    left: side(5, '+', 3), right: side(8), choices: [true, false], answer: true,
-  }),
-  problem({
-    id: 'support-judge-2', level: 'support', kind: 'judge',
-    left: side(7), right: side(5, '+', 3), choices: [true, false], answer: false,
-  }),
-  problem({
-    id: 'support-fill-1', level: 'support', kind: 'fill',
-    left: side(3, '+', null), right: side(7), slot: 'left.second',
-    choices: [3, 4, 5], answer: 4,
-  }),
-  problem({
-    id: 'support-fill-2', level: 'support', kind: 'fill',
-    left: side(null), right: side(6, '+', 2), slot: 'left.first',
-    choices: [7, 8, 9], answer: 8,
-  }),
-  problem({
-    id: 'support-repair-1', level: 'support', kind: 'repair',
-    left: side(4, '+', 3), right: side(9), slot: 'right.first',
-    choices: [7, 8, 9], answer: 7,
-  }),
-  problem({
-    id: 'support-repair-2', level: 'support', kind: 'repair',
-    left: side(10), right: side(6, '+', 3), slot: 'right.second',
-    choices: [3, 4, 5], answer: 4,
-  }),
-  problem({
-    id: 'core-judge-1', level: 'core', kind: 'judge',
-    left: side(28, '+', 14), right: side(20, '+', 22), choices: [true, false], answer: true,
-  }),
-  problem({
-    id: 'core-judge-2', level: 'core', kind: 'judge',
-    left: side(35, '-', 16), right: side(10, '+', 10), choices: [true, false], answer: false,
-  }),
-  problem({
-    id: 'core-fill-1', level: 'core', kind: 'fill',
-    left: side(null, '+', 15), right: side(28, '+', 14), slot: 'left.first',
-    choices: [26, 27, 28], answer: 27,
-  }),
-  problem({
-    id: 'core-fill-2', level: 'core', kind: 'fill',
-    left: side(46, '-', null), right: side(19, '+', 8), slot: 'left.second',
-    choices: [18, 19, 20], answer: 19,
-  }),
-  problem({
-    id: 'core-repair-1', level: 'core', kind: 'repair',
-    left: side(39, '+', 14), right: side(30, '+', 22), slot: 'right.second',
-    choices: [22, 23, 24], answer: 23,
-  }),
-  problem({
-    id: 'core-repair-2', level: 'core', kind: 'repair',
-    left: side(54, '-', 25), right: side(14, '+', 14), slot: 'right.second',
-    choices: [14, 15, 16], answer: 15,
-  }),
-  problem({
-    id: 'challenge-judge-1', level: 'challenge', kind: 'judge',
-    left: side(68, '-', 27), right: side(20, '+', 21), choices: [true, false], answer: true,
-  }),
-  problem({
-    id: 'challenge-judge-2', level: 'challenge', kind: 'judge',
-    left: side(73, '-', 28), right: side(20, '+', 26), choices: [true, false], answer: false,
-  }),
-  problem({
-    id: 'challenge-fill-1', level: 'challenge', kind: 'fill',
-    left: side(null, '-', 24), right: side(18, '+', 17), slot: 'left.first',
-    choices: [58, 59, 60], answer: 59,
-  }),
-  problem({
-    id: 'challenge-fill-2', level: 'challenge', kind: 'fill',
-    left: side(90, '-', null), right: side(32, '+', 21), slot: 'left.second',
-    choices: [36, 37, 38], answer: 37,
-  }),
-  problem({
-    id: 'challenge-repair-1', level: 'challenge', kind: 'repair',
-    left: side(76, '-', 38), right: side(19, '+', 20), slot: 'right.second',
-    choices: [18, 19, 20], answer: 19,
-  }),
-  problem({
-    id: 'challenge-repair-2', level: 'challenge', kind: 'repair',
-    left: side(47, '+', 28), right: side(90, '-', 14), slot: 'right.second',
-    choices: [14, 15, 16], answer: 15,
-  }),
+  ...SUPPORT_PROBLEMS,
+  ...CORE_PROBLEMS,
+  ...CHALLENGE_PROBLEMS,
 ]);
 
 export function isAnswerCorrect(problemItem, answer) {
@@ -201,7 +98,6 @@ export function validateProblemBank(bank) {
 
     const key = `${problemItem.level}:${problemItem.kind}`;
     counts.set(key, (counts.get(key) ?? 0) + 1);
-
     if (!choicesMatchKind(problemItem)) errors.push(`선택지 형식 오류: ${problemItem.id}`);
 
     const answerCount = Array.isArray(problemItem.choices)
@@ -245,11 +141,12 @@ export function validateProblemBank(bank) {
   for (const level of LEVELS) {
     for (const kind of KINDS) {
       const key = `${level}:${kind}`;
-      if (counts.get(key) !== 2) errors.push(`조합 문항 수 오류: ${key}`);
+      if (counts.get(key) !== 4) errors.push(`조합 문항 수 오류: ${key}`);
     }
 
     const judgeAnswers = judgesByLevel.get(level);
-    if (judgeAnswers.length !== 2 || !judgeAnswers.includes(true) || !judgeAnswers.includes(false)) {
+    const trueCount = judgeAnswers.filter(Boolean).length;
+    if (judgeAnswers.length !== 4 || trueCount !== 2) {
       errors.push(`판단 참·거짓 구성 오류: ${level}`);
     }
   }
@@ -272,16 +169,86 @@ export function selectSessionProblems(bank, random = Math.random) {
   for (const level of LEVELS) {
     for (const kind of KINDS) {
       const candidates = bank.filter((item) => item.level === level && item.kind === kind);
-      if (kind === 'judge') {
-        selected.push(candidates.find(({ answer }) => answer === expectedJudgeAnswer));
-        expectedJudgeAnswer = !expectedJudgeAnswer;
-      } else {
-        selected.push(randomItem(candidates, random));
-      }
+      const eligible = kind === 'judge'
+        ? candidates.filter(({ answer }) => answer === expectedJudgeAnswer)
+        : candidates;
+      selected.push(randomItem(eligible, random));
+      if (kind === 'judge') expectedJudgeAnswer = !expectedJudgeAnswer;
     }
   }
 
   return selected;
+}
+
+function shuffled(items, random) {
+  const result = [...items];
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.min(index, Math.floor(random() * (index + 1)));
+    [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
+  }
+  return result;
+}
+
+export function createSessionProblemSelector(bank, random = Math.random, initialState = null) {
+  const errors = validateProblemBank(bank);
+  if (errors.length > 0) throw new TypeError(errors.join('\n'));
+
+  const queues = new Map();
+  let sessionNumber = Number.isInteger(initialState?.sessionNumber)
+    && initialState.sessionNumber >= 0
+    ? initialState.sessionNumber
+    : 0;
+
+  function belongsToQueue(key, problemItem) {
+    const [level, kind, answerKey] = key.split(':');
+    if (problemItem?.level !== level || problemItem?.kind !== kind) return false;
+    if (kind === 'judge') return String(problemItem.answer) === answerKey;
+    return answerKey === 'all';
+  }
+
+  if (initialState?.queues && typeof initialState.queues === 'object') {
+    for (const [key, ids] of Object.entries(initialState.queues)) {
+      if (!Array.isArray(ids)) continue;
+      const candidates = ids.map((id) => bank.find((problemItem) => problemItem.id === id));
+      if (candidates.every((problemItem) => belongsToQueue(key, problemItem))
+        && new Set(ids).size === ids.length) queues.set(key, candidates);
+    }
+  }
+
+  function take(level, kind, expectedJudgeAnswer = null) {
+    const key = `${level}:${kind}:${expectedJudgeAnswer ?? 'all'}`;
+    if (!queues.get(key)?.length) {
+      const candidates = bank.filter((item) => item.level === level
+        && item.kind === kind
+        && (kind !== 'judge' || item.answer === expectedJudgeAnswer));
+      queues.set(key, shuffled(candidates, random));
+    }
+    return queues.get(key).pop();
+  }
+
+  function selectNextSession() {
+    let expectedJudgeAnswer = sessionNumber % 2 === 0;
+    const selected = [];
+
+    for (const level of LEVELS) {
+      for (const kind of KINDS) {
+        selected.push(take(level, kind, kind === 'judge' ? expectedJudgeAnswer : null));
+        if (kind === 'judge') expectedJudgeAnswer = !expectedJudgeAnswer;
+      }
+    }
+
+    sessionNumber += 1;
+    return selected;
+  }
+
+  selectNextSession.getState = () => ({
+    sessionNumber,
+    queues: Object.fromEntries([...queues].map(([key, items]) => (
+      [key, items.map(({ id }) => id)]
+    ))),
+  });
+
+  return selectNextSession;
 }
 
 const validationErrors = validateProblemBank(PROBLEM_BANK);

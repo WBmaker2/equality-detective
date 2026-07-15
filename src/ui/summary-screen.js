@@ -1,4 +1,5 @@
 import { summarizeSession } from '../domain/session.js';
+import { missedCaseReviewMarkup } from './missed-case-review.js';
 
 export const KIND_LABELS = Object.freeze({
   judge: '같을까요?',
@@ -52,10 +53,12 @@ export function summaryScreenMarkup(session) {
         ${message}
       </p>
 
+      ${missedCaseReviewMarkup(session)}
+
       <div class="summary-actions">
         ${summary.incorrect > 0 ? `
           <button class="button button--primary" type="button" data-action="retry-wrong">
-            틀린 문제 다시 풀기
+            틀린 문제 ${summary.incorrect}개 다시 풀기
           </button>
         ` : `
           <button class="button button--primary" type="button" data-action="restart">

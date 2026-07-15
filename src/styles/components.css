@@ -383,4 +383,21 @@ progress::-moz-progress-bar {
   .button {
     inline-size: 100%;
   }
+
+  .tutorial-example {
+    padding: var(--space-2);
+  }
+
+  .tutorial-example__number {
+    margin-block-end: var(--space-1);
+  }
+
+  .tutorial-example .equation-board {
+    padding-block: var(--space-1);
+  }
+
+  .tutorial-example .evidence-card {
+    min-block-size: 92px;
+    padding: 0.4rem;
+  }
 }

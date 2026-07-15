@@ -1,5 +1,10 @@
 import { CHANGELOG } from './content/changelog.js';
-import { PROBLEM_BANK, selectSessionProblems } from './domain/problem-bank.js';
+import {
+  PROBLEM_BANK,
+  createSessionProblemSelector,
+  selectSessionProblems,
+} from './domain/problem-bank.js';
+import { loadTabState, saveTabState } from './domain/progress-storage.js';
 import {
   advanceSession,
   createRetrySession,
@@ -9,7 +14,19 @@ import {
 } from './domain/session.js';
 import { appShellMarkup } from './ui/app-shell.js';
 import { gameScreenMarkup } from './ui/game-screen.js';
+import {
+  canUseSpeech,
+  feedbackSpeechText,
+  problemSpeechText,
+  speakKorean,
+  stopSpeaking,
+} from './ui/speech-reader.js';
 import { startScreenMarkup } from './ui/start-screen.js';
+import {
+  closeStopInvestigation,
+  openStopInvestigation,
+  stopInvestigationDialogMarkup,
+} from './ui/stop-investigation-dialog.js';
 import { summaryScreenMarkup } from './ui/summary-screen.js';
 import {
   closeUpdateHistory,
@@ -18,22 +35,46 @@ import {
 } from './ui/update-history-dialog.js';
 
 const app = document.querySelector('#app');
+const restoredState = loadTabState(PROBLEM_BANK);
+const speechSupported = canUseSpeech();
 
-let view = 'start';
-let session = null;
-let hintVisible = false;
+let view = restoredState?.view ?? 'start';
+let session = restoredState?.session ?? null;
+let hintStep = restoredState?.hintStep ?? 0;
+let classroomMode = restoredState?.classroomMode ?? false;
 let lastFocusedElement = null;
+const selectNextSessionProblems = createSessionProblemSelector(
+  PROBLEM_BANK,
+  Math.random,
+  restoredState?.selectorState,
+);
 
 function currentScreenMarkup() {
   if (view === 'start') return startScreenMarkup();
   if (session.phase === 'summary') return summaryScreenMarkup(session);
-  return gameScreenMarkup(session, { hintVisible });
+  return gameScreenMarkup(session, {
+    hintStep,
+    classroomMode,
+    canReadAloud: speechSupported,
+  });
+}
+
+function persistTabState() {
+  saveTabState({
+    session,
+    hintStep,
+    classroomMode,
+    selectorState: selectNextSessionProblems.getState(),
+  });
 }
 
 function render(focusSelector = null) {
+  document.body.classList.toggle('classroom-mode', classroomMode);
+  persistTabState();
   app.innerHTML = appShellMarkup(
     currentScreenMarkup(),
-    updateHistoryDialogMarkup(CHANGELOG),
+    `${updateHistoryDialogMarkup(CHANGELOG)}${stopInvestigationDialogMarkup()}`,
+    { classroomMode },
   );
   if (!focusSelector) return;
 
@@ -49,10 +90,36 @@ function render(focusSelector = null) {
 }
 
 function startSession() {
-  session = createSession(selectSessionProblems(PROBLEM_BANK));
+  stopSpeaking();
+  const problems = classroomMode
+    ? selectSessionProblems(PROBLEM_BANK, () => 0)
+    : selectNextSessionProblems();
+  session = createSession(problems);
   view = 'game';
-  hintVisible = false;
+  hintStep = 0;
   render('#problem-title');
+}
+
+function goHome() {
+  stopSpeaking();
+  view = 'start';
+  session = null;
+  hintStep = 0;
+  render('#start-title');
+}
+
+function updateSpeechStatus(message) {
+  const status = app.querySelector('#speech-status');
+  if (status) status.textContent = message;
+}
+
+function readText(text, label) {
+  const started = speakKorean(text, {
+    onStart: () => updateSpeechStatus(`${label} 읽는 중`),
+    onEnd: () => updateSpeechStatus(`${label} 읽기 완료`),
+    onError: () => updateSpeechStatus(`${label}을 읽지 못했습니다.`),
+  });
+  if (!started) updateSpeechStatus('이 브라우저는 읽어 주기를 지원하지 않습니다.');
 }
 
 app.addEventListener('change', (event) => {
@@ -88,24 +155,53 @@ app.addEventListener('click', (event) => {
     return;
   }
 
+  if (action === 'toggle-classroom-mode') {
+    classroomMode = !classroomMode;
+    render('#classroom-mode-toggle');
+    return;
+  }
+
+  if (action === 'read-problem' && session) {
+    readText(problemSpeechText(session.problems[session.index]), '문제');
+    return;
+  }
+
+  if (action === 'read-feedback' && session?.phase === 'feedback') {
+    readText(feedbackSpeechText(session), '해설');
+    return;
+  }
+
   if (action === 'next' && session) {
+    stopSpeaking();
     const nextSession = advanceSession(session);
     if (nextSession === session) return;
     session = nextSession;
-    hintVisible = false;
+    hintStep = 0;
     render(session.phase === 'summary' ? '#summary-title' : '#problem-title');
     return;
   }
 
   if (action === 'show-hint' && session?.phase === 'answering') {
-    hintVisible = true;
+    hintStep = 1;
     render('#calculation-hint');
     return;
   }
 
   if (action === 'hide-hint' && session?.phase === 'answering') {
-    hintVisible = false;
+    hintStep = 0;
     render('#hint-toggle');
+    return;
+  }
+
+  if (action === 'show-comparison-hint' && session?.phase === 'answering') {
+    hintStep = 2;
+    render('#comparison-hint');
+    return;
+  }
+
+  if (action === 'hide-comparison-hint' && session?.phase === 'answering') {
+    hintStep = 1;
+    render('#comparison-hint-toggle');
     return;
   }
 
@@ -113,7 +209,7 @@ app.addEventListener('click', (event) => {
     const retrySession = createRetrySession(session);
     if (retrySession === session) return;
     session = retrySession;
-    hintVisible = false;
+    hintStep = 0;
     render('#problem-title');
     return;
   }
@@ -124,10 +220,30 @@ app.addEventListener('click', (event) => {
   }
 
   if (action === 'go-home') {
-    view = 'start';
-    session = null;
-    hintVisible = false;
-    render('#start-title');
+    goHome();
+    return;
+  }
+
+  if (action === 'request-stop' && session) {
+    const untouched = session.index === 0
+      && session.attempts.length === 0
+      && session.selectedAnswer === null;
+    if (untouched) {
+      goHome();
+      return;
+    }
+    openStopInvestigation(app.querySelector('#stop-investigation-dialog'), actionTarget);
+    return;
+  }
+
+  if (action === 'continue-investigation') {
+    closeStopInvestigation(app.querySelector('#stop-investigation-dialog'));
+    return;
+  }
+
+  if (action === 'confirm-stop') {
+    closeStopInvestigation(app.querySelector('#stop-investigation-dialog'));
+    setTimeout(goHome, 0);
     return;
   }
 
@@ -142,8 +258,22 @@ app.addEventListener('click', (event) => {
   }
 });
 
-render();
+const restoredFocus = session
+  ? session.phase === 'summary'
+    ? '#summary-title'
+    : session.phase === 'feedback'
+      ? '#answer-feedback'
+      : '#problem-title'
+  : null;
+render(restoredFocus);
 
 export function getAppState() {
-  return { view, session, hintVisible, lastFocusedElement };
+  return {
+    view,
+    session,
+    hintStep,
+    hintVisible: hintStep > 0,
+    classroomMode,
+    lastFocusedElement,
+  };
 }

@@ -252,16 +252,13 @@
 }
 
 .update-trigger {
-  position: fixed;
-  z-index: 20;
-  inset-inline-end: max(12px, env(safe-area-inset-right));
-  inset-block-end: max(12px, env(safe-area-inset-bottom));
+  flex: 0 0 auto;
   min-block-size: 44px;
   padding: 0.55rem 0.9rem;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--surface);
-  box-shadow: 0 4px 16px rgb(23 50 77 / 14%);
+  box-shadow: none;
   cursor: pointer;
   color: var(--ink);
   font-size: var(--text-small);
@@ -361,10 +358,6 @@ body.dialog-open {
 }
 
 @media (max-width: 520px) {
-  .quantity-comparison {
-    grid-template-columns: 1fr;
-  }
-
   .summary-actions .button {
     inline-size: 100%;
   }
@@ -385,5 +378,30 @@ body.dialog-open {
 
   .update-trigger__short {
     display: inline;
+  }
+
+  .calculation-hint {
+    padding: var(--space-2);
+  }
+
+  .quantity-comparison {
+    gap: var(--space-1);
+    margin-block-start: var(--space-2);
+  }
+
+  .quantity-side {
+    padding: var(--space-1);
+  }
+
+  .quantity-side > strong {
+    margin-block-end: var(--space-1);
+  }
+
+  .quantity-side__groups {
+    gap: var(--space-1);
+  }
+
+  .hint-reminder {
+    margin-block-start: var(--space-2);
   }
 }
