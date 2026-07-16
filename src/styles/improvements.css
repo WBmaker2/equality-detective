@@ -144,6 +144,97 @@
   opacity: 0.55;
 }
 
+.read-aloud-button[aria-pressed="true"] {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  box-shadow: 0 0 0 3px rgb(216 79 42 / 10%);
+}
+
+.stage-transition-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: baseline;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 5px solid var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.stage-transition-note strong {
+  color: var(--accent-strong);
+}
+
+.stage-transition-note span {
+  color: var(--ink);
+}
+
+.answer-jump-button {
+  display: none;
+  min-block-size: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent-strong);
+  cursor: pointer;
+  font-size: var(--text-small);
+  font-weight: 850;
+}
+
+.answer-jump-button svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.hint-answer-jump {
+  display: none;
+  inline-size: 100%;
+  min-block-size: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  padding: 0.35rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-strong);
+  cursor: pointer;
+  font-size: var(--text-small);
+  font-weight: 850;
+  text-align: start;
+}
+
+.hint-answer-jump svg {
+  inline-size: 20px;
+  block-size: 20px;
+  flex: 0 0 auto;
+}
+
+#answer-options {
+  scroll-margin-block-start: var(--space-3);
+}
+
+.summary-quick-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-inline-start: 5px solid var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.summary-quick-action p {
+  margin: 0;
+  font-weight: 800;
+}
+
 .feedback .read-aloud-button {
   justify-self: start;
   margin-block-start: var(--space-2);
@@ -212,6 +303,29 @@ body.classroom-mode .answer-form legend {
 }
 
 @media (max-width: 520px) {
+  .hint-answer-jump {
+    display: flex;
+    margin-block-start: 0;
+  }
+
+  .hint-reminder--desktop {
+    display: none;
+  }
+
+  .answer-jump-button {
+    display: inline-flex;
+    inline-size: 100%;
+  }
+
+  .stage-transition-note {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+
+  .summary-quick-action .button {
+    inline-size: 100%;
+  }
+
   .missed-case dl > div {
     display: grid;
     gap: 0;
@@ -236,6 +350,7 @@ body.classroom-mode .answer-form legend {
 
   .problem-heading__title-row {
     align-items: flex-end;
+    flex-wrap: wrap;
   }
 
   .classroom-mode-toggle,

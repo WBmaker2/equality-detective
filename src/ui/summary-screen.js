@@ -53,6 +53,15 @@ export function summaryScreenMarkup(session) {
         ${message}
       </p>
 
+      ${summary.incorrect > 0 ? `
+        <div class="summary-quick-action">
+          <p>틀린 사건을 바로 다시 해결해 볼까요?</p>
+          <button class="button button--primary" type="button" data-action="retry-wrong">
+            틀린 문제 ${summary.incorrect}개 바로 다시 풀기
+          </button>
+        </div>
+      ` : ''}
+
       ${missedCaseReviewMarkup(session)}
 
       <div class="summary-actions">

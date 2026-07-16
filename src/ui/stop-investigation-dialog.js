@@ -7,7 +7,7 @@ export function stopInvestigationDialogMarkup() {
       <div class="stop-dialog-panel">
         <p class="dialog-eyebrow">잠깐 확인해요</p>
         <h1 id="stop-investigation-title">수사를 중단할까요?</h1>
-        <p>지금까지 푼 기록은 저장되지 않아요. 계속 풀거나 처음 화면으로 돌아갈 수 있어요.</p>
+        <p>처음 화면으로 가면 지금까지 푼 기록을 지워요. 계속 풀면 이 탭에서 이어갈 수 있어요.</p>
         <div class="stop-dialog-actions">
           <button class="button button--primary" type="button" data-action="continue-investigation">
             계속 풀기

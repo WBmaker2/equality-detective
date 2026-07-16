@@ -1,5 +1,15 @@
 export const CHANGELOG = Object.freeze([
   Object.freeze({
+    date: '2026-07-16',
+    title: '학생 사용 흐름 개선',
+    items: Object.freeze([
+      '결과 위쪽에서도 틀린 문제를 바로 다시 풀 수 있게 했습니다.',
+      '읽어 주기 버튼에 읽는 중 상태와 멈추기 기능을 추가했습니다.',
+      '작은 화면에서 답 고르기로 바로 이동하는 버튼과 단계 변화 안내를 추가했습니다.',
+      '수사 중단과 업데이트 안내 문장을 학생이 이해하기 쉽게 다듬었습니다.',
+    ]),
+  }),
+  Object.freeze({
     date: '2026-07-15',
     title: '교실 학습 기능 추가',
     items: Object.freeze([
@@ -22,11 +32,10 @@ export const CHANGELOG = Object.freeze([
   }),
   Object.freeze({
     date: '2026-07-13',
-    title: 'GitHub Pages 공개',
+    title: '누구나 함께 사용해요',
     items: Object.freeze([
-      '누구나 웹 주소로 학습 활동을 열 수 있도록 공개 배포했습니다.',
-      'main 브랜치가 바뀌면 최신 버전이 자동으로 배포되도록 연결했습니다.',
-      '배포 자동화를 Node.js 24 기반 최신 GitHub 액션으로 정리했습니다.',
+      '인터넷 주소를 열면 누구나 등호 수사대를 사용할 수 있게 했습니다.',
+      '앱이 더 좋아지면 같은 주소에서 새 모습을 바로 만날 수 있게 했습니다.',
     ]),
   }),
   Object.freeze({

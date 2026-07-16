@@ -49,6 +49,7 @@ test('결과에서 오답의 선택과 계산 관계를 복기한다', async ({ 
   await expect(review).toContainText('내가 고른 답같지 않아요');
   await expect(review).toContainText('왼쪽 8 · 오른쪽 8');
   await expect(review).toContainText('실제로는 같아요');
+  await expect(page.getByRole('button', { name: '틀린 문제 1개 바로 다시 풀기' })).toBeVisible();
   await expect(page.getByRole('button', { name: '틀린 문제 1개 다시 풀기' })).toBeVisible();
 });
 
@@ -84,6 +85,9 @@ test('첫 선택 전에는 바로 나가고 선택 뒤에는 중단 여부를 �
   const stopButton = page.getByRole('button', { name: '수사 중단' });
   await stopButton.click();
   await expect(page.locator('#stop-investigation-dialog')).toBeVisible();
+  await expect(page.locator('#stop-investigation-dialog')).toContainText(
+    '처음 화면으로 가면 지금까지 푼 기록을 지워요',
+  );
   await expect(page.getByRole('button', { name: '계속 풀기' })).toBeFocused();
 
   await page.keyboard.press('Escape');

@@ -173,9 +173,22 @@ export function hintMarkup(problem, { showComparison = false } = {}) {
       </div>
     `
     : '';
-  const reminder = problem.level === 'support'
-    ? '계산한 두 값을 비교한 뒤 아래에서 답을 골라 보세요. ↓'
-    : '계산한 두 값을 마지막에 비교해 보세요.';
+  const reminderMarkup = problem.level === 'support'
+    ? `
+      <p class="hint-reminder hint-reminder--desktop">계산한 두 값을 마지막에 비교해 보세요.</p>
+      <button
+        class="hint-answer-jump"
+        type="button"
+        data-action="jump-to-answers"
+        aria-label="답 고르기로 이동"
+      >
+        <span>계산한 두 값을 비교한 뒤 아래에서 답을 골라 보세요</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    `
+    : '<p class="hint-reminder">계산한 두 값을 마지막에 비교해 보세요.</p>';
 
   return `
     <aside
@@ -191,7 +204,7 @@ export function hintMarkup(problem, { showComparison = false } = {}) {
         <li>${calculationStep('right', problem.right)}</li>
       </ul>
       ${supportModels}
-      <p class="hint-reminder">${reminder}</p>
+      ${reminderMarkup}
       ${showComparison ? comparisonHintMarkup(problem) : ''}
     </aside>
   `;

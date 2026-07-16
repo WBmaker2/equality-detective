@@ -43,6 +43,8 @@ let session = restoredState?.session ?? null;
 let hintStep = restoredState?.hintStep ?? 0;
 let classroomMode = restoredState?.classroomMode ?? false;
 let lastFocusedElement = null;
+let activeSpeechKind = null;
+let speechRequestId = 0;
 const selectNextSessionProblems = createSessionProblemSelector(
   PROBLEM_BANK,
   Math.random,
@@ -56,6 +58,7 @@ function currentScreenMarkup() {
     hintStep,
     classroomMode,
     canReadAloud: speechSupported,
+    speakingKind: activeSpeechKind,
   });
 }
 
@@ -90,7 +93,7 @@ function render(focusSelector = null) {
 }
 
 function startSession() {
-  stopSpeaking();
+  clearSpeech();
   const problems = classroomMode
     ? selectSessionProblems(PROBLEM_BANK, () => 0)
     : selectNextSessionProblems();
@@ -101,7 +104,7 @@ function startSession() {
 }
 
 function goHome() {
-  stopSpeaking();
+  clearSpeech();
   view = 'start';
   session = null;
   hintStep = 0;
@@ -113,13 +116,37 @@ function updateSpeechStatus(message) {
   if (status) status.textContent = message;
 }
 
-function readText(text, label) {
+function clearSpeech() {
+  speechRequestId += 1;
+  activeSpeechKind = null;
+  stopSpeaking();
+}
+
+function readText(text, label, kind, focusSelector) {
+  if (activeSpeechKind === kind) {
+    clearSpeech();
+    render(focusSelector);
+    updateSpeechStatus(`${label} 읽기를 멈췄습니다.`);
+    return;
+  }
+
+  speechRequestId += 1;
+  const currentRequestId = speechRequestId;
+  activeSpeechKind = kind;
+  render(focusSelector);
+
+  const finishReading = (message) => {
+    if (currentRequestId !== speechRequestId) return;
+    activeSpeechKind = null;
+    render(focusSelector);
+    updateSpeechStatus(message);
+  };
   const started = speakKorean(text, {
     onStart: () => updateSpeechStatus(`${label} 읽는 중`),
-    onEnd: () => updateSpeechStatus(`${label} 읽기 완료`),
-    onError: () => updateSpeechStatus(`${label}을 읽지 못했습니다.`),
+    onEnd: () => finishReading(`${label} 읽기 완료`),
+    onError: () => finishReading(`${label}을 읽지 못했습니다.`),
   });
-  if (!started) updateSpeechStatus('이 브라우저는 읽어 주기를 지원하지 않습니다.');
+  if (!started) finishReading('이 브라우저는 읽어 주기를 지원하지 않습니다.');
 }
 
 app.addEventListener('change', (event) => {
@@ -141,6 +168,7 @@ app.addEventListener('submit', (event) => {
   event.preventDefault();
   const submittedSession = submitAnswer(session);
   if (submittedSession === session) return;
+  clearSpeech();
   session = submittedSession;
   render('#answer-feedback');
 });
@@ -162,17 +190,35 @@ app.addEventListener('click', (event) => {
   }
 
   if (action === 'read-problem' && session) {
-    readText(problemSpeechText(session.problems[session.index]), '문제');
+    readText(
+      problemSpeechText(session.problems[session.index]),
+      '문제',
+      'problem',
+      '[data-action="read-problem"]',
+    );
     return;
   }
 
   if (action === 'read-feedback' && session?.phase === 'feedback') {
-    readText(feedbackSpeechText(session), '해설');
+    readText(
+      feedbackSpeechText(session),
+      '해설',
+      'feedback',
+      '[data-action="read-feedback"]',
+    );
+    return;
+  }
+
+  if (action === 'jump-to-answers' && session?.phase === 'answering') {
+    const answerOptions = app.querySelector('#answer-options');
+    const firstChoice = answerOptions?.querySelector('input[name="answer"]');
+    answerOptions?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    firstChoice?.focus({ preventScroll: true });
     return;
   }
 
   if (action === 'next' && session) {
-    stopSpeaking();
+    clearSpeech();
     const nextSession = advanceSession(session);
     if (nextSession === session) return;
     session = nextSession;
@@ -208,6 +254,7 @@ app.addEventListener('click', (event) => {
   if (action === 'retry-wrong' && session?.phase === 'summary') {
     const retrySession = createRetrySession(session);
     if (retrySession === session) return;
+    clearSpeech();
     session = retrySession;
     hintStep = 0;
     render('#problem-title');
@@ -275,5 +322,6 @@ export function getAppState() {
     hintVisible: hintStep > 0,
     classroomMode,
     lastFocusedElement,
+    activeSpeechKind,
   };
 }
