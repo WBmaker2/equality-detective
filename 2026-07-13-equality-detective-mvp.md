@@ -10,7 +10,7 @@
 
 ## 1. 구현 원칙
 
-- 구현 대상 저장소: `/Users/kimhongnyeon/Dev/codex/equality-detective`
+- 구현 대상 저장소: `~/Dev/codex/equality-detective`
 - 현재 `vibecoding-lab` 저장소에는 이 계획 문서만 둡니다.
 - 구현 승인 전에는 새 저장소 생성, 패키지 설치, 코드 작성, 배포를 하지 않습니다.
 - 서버, 로그인, 데이터베이스, 외부 API, 분석 도구, 개인정보 수집을 사용하지 않습니다.
@@ -124,15 +124,15 @@ equality-detective/
 
 **Files:**
 
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/package.json`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/.gitignore`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/domain/equation.js`
-- Test: `/Users/kimhongnyeon/Dev/codex/equality-detective/tests/equation.test.mjs`
+- Create: `~/Dev/codex/equality-detective/package.json`
+- Create: `~/Dev/codex/equality-detective/.gitignore`
+- Create: `~/Dev/codex/equality-detective/src/domain/equation.js`
+- Test: `~/Dev/codex/equality-detective/tests/equation.test.mjs`
 
 - [ ] **1.1 독립 정적 앱 저장소를 초기화합니다.**
 
 ```bash
-cd /Users/kimhongnyeon/Dev/codex
+cd ~/Dev/codex
 mkdir equality-detective
 cd equality-detective
 git init
@@ -198,8 +198,8 @@ git commit -m "feat: add equality equation model"
 
 **Files:**
 
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/domain/problem-bank.js`
-- Test: `/Users/kimhongnyeon/Dev/codex/equality-detective/tests/problem-bank.test.mjs`
+- Create: `~/Dev/codex/equality-detective/src/domain/problem-bank.js`
+- Test: `~/Dev/codex/equality-detective/tests/problem-bank.test.mjs`
 
 ### 문제 원본
 
@@ -295,8 +295,8 @@ git commit -m "feat: add curated equality problem bank"
 
 **Files:**
 
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/domain/session.js`
-- Test: `/Users/kimhongnyeon/Dev/codex/equality-detective/tests/session.test.mjs`
+- Create: `~/Dev/codex/equality-detective/src/domain/session.js`
+- Test: `~/Dev/codex/equality-detective/tests/session.test.mjs`
 
 - [ ] **3.1 상태 전이의 실패 테스트 5개를 작성합니다.**
 
@@ -357,15 +357,15 @@ git commit -m "feat: add equality learning session state"
 
 **Files:**
 
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/index.html`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/main.js`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/ui/app-shell.js`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/ui/start-screen.js`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/ui/equation-board.js`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/ui/game-screen.js`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/styles/tokens.css`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/styles/layout.css`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/styles/components.css`
+- Create: `~/Dev/codex/equality-detective/index.html`
+- Create: `~/Dev/codex/equality-detective/src/main.js`
+- Create: `~/Dev/codex/equality-detective/src/ui/app-shell.js`
+- Create: `~/Dev/codex/equality-detective/src/ui/start-screen.js`
+- Create: `~/Dev/codex/equality-detective/src/ui/equation-board.js`
+- Create: `~/Dev/codex/equality-detective/src/ui/game-screen.js`
+- Create: `~/Dev/codex/equality-detective/src/styles/tokens.css`
+- Create: `~/Dev/codex/equality-detective/src/styles/layout.css`
+- Create: `~/Dev/codex/equality-detective/src/styles/components.css`
 
 - [ ] **4.1 시맨틱 HTML 셸을 작성합니다.**
 
@@ -499,13 +499,13 @@ git commit -m "feat: build equality detective learning flow"
 
 **Files:**
 
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/content/changelog.js`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/ui/summary-screen.js`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/ui/update-history-dialog.js`
-- Modify: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/ui/equation-board.js`
-- Modify: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/ui/game-screen.js`
-- Modify: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/main.js`
-- Modify: `/Users/kimhongnyeon/Dev/codex/equality-detective/src/styles/components.css`
+- Create: `~/Dev/codex/equality-detective/src/content/changelog.js`
+- Create: `~/Dev/codex/equality-detective/src/ui/summary-screen.js`
+- Create: `~/Dev/codex/equality-detective/src/ui/update-history-dialog.js`
+- Modify: `~/Dev/codex/equality-detective/src/ui/equation-board.js`
+- Modify: `~/Dev/codex/equality-detective/src/ui/game-screen.js`
+- Modify: `~/Dev/codex/equality-detective/src/main.js`
+- Modify: `~/Dev/codex/equality-detective/src/styles/components.css`
 
 - [ ] **5.1 단계별 계산 힌트를 구현합니다.**
 
@@ -618,10 +618,10 @@ git commit -m "feat: add hints summary retry and update history"
 
 **Files:**
 
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/playwright.config.mjs`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/scripts/check-file-lengths.mjs`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/tests/e2e/app.spec.mjs`
-- Create: `/Users/kimhongnyeon/Dev/codex/equality-detective/README.md`
+- Create: `~/Dev/codex/equality-detective/playwright.config.mjs`
+- Create: `~/Dev/codex/equality-detective/scripts/check-file-lengths.mjs`
+- Create: `~/Dev/codex/equality-detective/tests/e2e/app.spec.mjs`
+- Create: `~/Dev/codex/equality-detective/README.md`
 - Modify: 접근성·반응형 검사에서 발견된 해당 소스 파일
 
 - [ ] **6.1 Playwright 설정을 작성합니다.**
